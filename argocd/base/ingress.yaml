@@ -5,8 +5,8 @@ metadata:
   namespace: ramura-site
 spec:
   redirectRegex:
-    regex: ^https?://arane.uniproject\.jp/(.*)
-    replacement: https://ramura.uniproject.jp/arane/${1}
+    regex: "^https?://arane\\.uniproject\\.jp/(.*)"
+    replacement: "https://ramura.uniproject.jp/arane/${1}"
     permanent: true
 ---
 apiVersion: traefik.io/v1alpha1
@@ -15,12 +15,14 @@ metadata:
   name: dashboard-no-limit
   namespace: ramura-site
 spec:
-  buffering: {}
+  buffering:
+    maxRequestBodyBytes: 0
 ---
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: ramura-site-ingress
+  namespace: ramura-site
   annotations:
     cert-manager.io/cluster-issuer: le-cf-staging
     traefik.ingress.kubernetes.io/router.entrypoints: web,websecure
@@ -73,11 +75,14 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: dashboard
+  namespace: ramura-site
   annotations:
     cert-manager.io/cluster-issuer: le-cf-staging
-    nginx.ingress.kubernetes.io/proxy-body-size: "0"
+    traefik.ingress.kubernetes.io/router.entrypoints: web,websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    traefik.ingress.kubernetes.io/router.middlewares: ramura-site-dashboard-no-limit@kubernetescrd
 spec:
-  ingressClassName: nginx
+  ingressClassName: traefik
   rules:
     - host: ramura-dash.uniproject.jp
       http:
@@ -93,4 +98,3 @@ spec:
     - hosts:
         - ramura-dash.uniproject.jp
       secretName: ramura-site-dashboard-tls
-
